@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Drowsiness Detection</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #121212; color: #fff; margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: auto; display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h1 { text-align: center; color: #00e676; margin-bottom: 20px; }
+        .video-box { width: 100%; background: #000; border-radius: 8px; overflow: hidden; text-align: center; min-height: 360px; display: flex; align-items: center; justify-content: center; }
+        .video-box img { width: 100%; height: auto; display: block; }
+        .controls { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        button { padding: 10px 18px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .btn-start { background: #00c853; color: #fff; }
+        .btn-stop { background: #d50000; color: #fff; }
+        .btn-demo { background: #ffab00; color: #000; }
+        .btn-sos { background: #ff1744; color: #fff; margin-left: auto; }
+        .metric { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #333; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-weight: bold; }
+        .LOW { background: #00c853; color: #000; }
+        .MEDIUM { background: #ffab00; color: #000; }
+        .HIGH { background: #ff6d00; color: #fff; }
+        .CRITICAL { background: #d50000; color: #fff; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.4; } }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #333; }
+        a { color: #40c4ff; }
+    </style>
+</head>
+<body>
+
+<h1>🚗 AI Driver Drowsiness Detection System</h1>
+
+<div class="container">
+    <!-- Left: Video & Controls -->
+    <div class="card">
+        <div class="video-box">
+            <img id="videoStream" src="/video_feed" alt="Camera Feed (Click Start Detection)">
+        </div>
+        <div class="controls">
+            <button class="btn-start" onclick="apiCall('/api/start')">▶ Start Camera</button>
+            <button class="btn-stop" onclick="apiCall('/api/stop')">⏹ Stop</button>
+            <button class="btn-demo" onclick="apiCall('/api/demo')">🧪 Toggle Demo Mode</button>
+            <button class="btn-sos" onclick="triggerSOS()">🚨 Emergency SOS</button>
+        </div>
+        <div id="sosBox" style="margin-top:15px; display:none; background:#311; padding:12px; border-radius:6px;"></div>
+    </div>
+
+    <!-- Right: Live Status -->
+    <div class="card">
+        <h3>📊 Live Telemetry</h3>
+        <div class="metric"><span>Risk Level:</span> <span id="risk" class="badge LOW">LOW</span></div>
+        <div class="metric"><span>Alert Status:</span> <strong id="alert">NORMAL</strong></div>
+        <div class="metric"><span>Eye Status (EAR):</span> <span id="eye">-</span></div>
+        <div class="metric"><span>Mouth Status (MAR):</span> <span id="mouth">-</span></div>
+        <div class="metric"><span>Head Posture:</span> <span id="head">-</span></div>
+        <div class="metric"><span>Mode:</span> <span id="mode">LIVE</span></div>
+        <div class="metric"><span>GPS Location:</span> <span id="gps">Loading...</span></div>
+    </div>
+</div>
+
+<!-- Bottom: Recent Events History -->
+<div class="card" style="max-width: 1100px; margin: 20px auto;">
+    <h3>🕒 Recent Alert Logs</h3>
+    <table>
+        <thead>
+            <tr><th>Time</th><th>Risk</th><th>Alert</th><th>EAR</th><th>MAR</th><th>GPS</th></tr>
+        </thead>
+        <tbody id="historyTable"></tbody>
+    </table>
+</div>
+
+<script>
+    async function apiCall(url) {
+        await fetch(url, { method: 'POST' });
+        updateStatus();
+    }
+
+    // Send browser GPS to Flask
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+            fetch('/api/location', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude,
+                    accuracy: pos.coords.accuracy
+                })
+            });
+        });
+    }
+
+       let lastSpoken = "";
+
+    function speakAlert(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.rate = 1.0;
+            msg.pitch = 1.1;
+            window.speechSynthesis.speak(msg);
+        }
+    }
+
+    async function updateStatus() {
+        try {
+            const res = await fetch('/api/status');
+            const d = await res.json();
+            
+            const risk = d.risk || 'LOW';
+            const riskEl = document.getElementById('risk');
+            riskEl.innerText = risk;
+            riskEl.className = 'badge ' + risk;
+
+            document.getElementById('alert').innerText = d.alert || 'NORMAL';
+            document.getElementById('eye').innerText = `${d.eye_status || '-'} (${(d.ear || 0).toFixed(2)})`;
+            document.getElementById('mouth').innerText = `${d.mouth_status || '-'} (${(d.mar || 0).toFixed(2)})`;
+            document.getElementById('head').innerText = d.head_status || '-';
+            document.getElementById('mode').innerText = d.demo ? 'DEMO MODE' : (d.running ? 'CAMERA LIVE' : 'STOPPED');
+            
+            if (d.gps && d.gps.map_url) {
+                document.getElementById('gps').innerHTML = `<a href="${d.gps.map_url}" target="_blank">View Map</a>`;
+            }
+
+            // Voice Warning jab Risk MEDIUM, HIGH ya CRITICAL ho
+            if (risk !== 'LOW' && risk !== lastSpoken) {
+                if (risk === 'CRITICAL') {
+                    speakAlert("Critical alert! Driver is drowsy. Please wake up and stop the vehicle immediately!");
+                } else if (risk === 'HIGH') {
+                    speakAlert("Strong warning! Drowsiness detected. Please stay alert!");
+                } else if (risk === 'MEDIUM') {
+                    speakAlert("Warning! Fatigue detected.");
+                }
+                lastSpoken = risk;
+            } else if (risk === 'LOW') {
+                lastSpoken = "";
+            }
+        } catch (e) { console.error(e); }
+    }
+
+
+    async function loadHistory() {
+        try {
+            const res = await fetch('/api/history');
+            const rows = await res.json();
+            const tbody = document.getElementById('historyTable');
+            tbody.innerHTML = rows.slice(0, 8).map(r => `
+                <tr>
+                    <td>${r.timestamp || r[1] || '-'}</td>
+                    <td>${r.risk || r[6] || '-'}</td>
+                    <td>${r.alert || r[7] || '-'}</td>
+                    <td>${Number(r.ear || r[2] || 0).toFixed(2)}</td>
+                    <td>${Number(r.mar || r[3] || 0).toFixed(2)}</td>
+                    <td>${r.gps || r[8] || '-'}</td>
+                </tr>
+            `).join('');
+        } catch (e) {}
+    }
+
+    async function triggerSOS() {
+        const res = await fetch('/api/emergency', { method: 'POST' });
+        const data = await res.json();
+        const box = document.getElementById('sosBox');
+        box.style.display = 'block';
+        box.innerHTML = `<strong>🚨 SOS Triggered!</strong><br>${data.sms.message}`;
+    }
+
+    setInterval(updateStatus, 800);
+    setInterval(loadHistory, 3000);
+    updateStatus();
+    loadHistory();
+</script>
+
+</body>
+</html>

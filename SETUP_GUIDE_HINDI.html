@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <title>AI Drowsiness Detection — Setup Guide</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: Arial, "Nirmala UI", sans-serif; color: #172033; line-height: 1.48; font-size: 11pt; }
+    h1 { color: #0f4c81; font-size: 23pt; margin-bottom: 3px; }
+    h2 { color: #0f4c81; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-top: 25px; }
+    h3 { color: #334155; margin-bottom: 5px; }
+    .subtitle { color: #64748b; margin-top: 0; }
+    .note { background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 13px; margin: 14px 0; }
+    .warn { background: #fff7ed; border-left: 4px solid #ea580c; padding: 10px 13px; margin: 14px 0; }
+    pre { background: #111827; color: #f8fafc; padding: 12px; border-radius: 6px; overflow-wrap: break-word; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 9.5pt; }
+    code { font-family: Consolas, monospace; }
+    li { margin: 5px 0; }
+    .step { font-weight: bold; color: #0f4c81; }
+    footer { margin-top: 30px; color: #64748b; font-size: 9pt; }
+  </style>
+</head>
+<body>
+  <h1>AI Driver Drowsiness Detection</h1>
+  <p class="subtitle">Dusre laptop par project chalane ki poori guide</p>
+
+  <div class="note">
+    <strong>Required:</strong> Windows 10/11, Python 3.10 (recommended), internet connection aur webcam. ZIP ke andar <code>venv</code> folder include karna zaroori nahi hai.
+  </div>
+
+  <h2>0. Sender ke liye: ZIP kaise banayein</h2>
+  <ol>
+    <li>Outer folder ke andar jo <code>AI_Drowsiness_Detection</code> inner folder hai, sirf usi ko select karein.</li>
+    <li>Right-click → <strong>Send to → Compressed (zipped) folder</strong>.</li>
+    <li>ZIP mein <code>app.py</code>, <code>requirements.txt</code>, <code>models</code>, <code>data</code>, <code>templates</code>, <code>static</code> aur yeh PDF hona chahiye.</li>
+    <li><code>venv</code>, <code>venv_clean</code> aur <code>__pycache__</code> folders ZIP mein na bhejein. Receiver apne laptop par naya virtual environment banayega.</li>
+  </ol>
+
+  <h2>1. ZIP receive aur extract karein</h2>
+  <ol>
+    <li>ZIP file ko kisi simple location par extract karein, jaise <code>Desktop</code>.</li>
+    <li>Extract hone ke baad project path kuch is tarah hoga:<br><code>C:\Users\YourName\Desktop\AI_Drowsiness_Detection\AI_Drowsiness_Detection</code></li>
+    <li>Is inner folder mein <code>app.py</code>, <code>requirements.txt</code> aur <code>models</code> folder hona chahiye.</li>
+  </ol>
+
+  <h2>2. Python install/check karein</h2>
+  <p>Python 3.10 install karne ke liye official Python website use karein. Installation ke waqt <strong>Add Python to PATH</strong> select karein.</p>
+  <p>PowerShell kholkar command chalayein:</p>
+  <pre>python --version</pre>
+  <p>Output <code>Python 3.10.x</code> aana chahiye.</p>
+
+  <h2>3. PowerShell mein project folder open karein</h2>
+  <pre>cd C:\Users\YourName\Desktop\AI_Drowsiness_Detection\AI_Drowsiness_Detection</pre>
+  <p><strong>Note:</strong> Agar aapne ZIP kisi aur location par extract ki hai to apna actual path use karein.</p>
+
+  <h2>4. Virtual environment banayein</h2>
+  <pre>python -m venv venv</pre>
+  <p>Phir environment activate karein:</p>
+  <pre>.\venv\Scripts\Activate.ps1</pre>
+  <p>Command ke baad terminal ke start mein <code>(venv)</code> dikhna chahiye.</p>
+  <div class="warn">
+    Agar execution-policy error aaye, ek baar ye command run karein aur phir activate command dobara chalayein:<br>
+    <pre>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</pre>
+  </div>
+
+  <h2>5. Libraries install karein</h2>
+  <pre>python -m pip install --upgrade pip
+python -m pip install --timeout 180 --retries 5 -r requirements.txt</pre>
+  <p>Internet speed ke hisaab se TensorFlow download/install mein kuch minutes lag sakte hain. Installation complete hone tak terminal band na karein.</p>
+
+  <h2>6. Dashboard run karein</h2>
+  <pre>python app.py</pre>
+  <p>Browser mein ye URL kholein:</p>
+  <pre>http://127.0.0.1:5000</pre>
+  <p>Dashboard par monitoring start karein. Browser/Windows webcam permission maange to <strong>Allow</strong> karein.</p>
+  <p>Application stop karne ke liye terminal mein <strong>Ctrl + C</strong> press karein.</p>
+
+  <h2>7. Model evaluation (optional)</h2>
+  <p>Model ki dataset performance dekhne ke liye, dashboard stop karke ye command run karein:</p>
+  <pre>python evaluate-model.py</pre>
+  <p>Expected result: accuracy, precision, recall, F1 score aur confusion matrix terminal mein dikhenge.</p>
+
+  <h2>8. Har baar project kaise run karein</h2>
+  <pre>cd C:\Users\YourName\Desktop\AI_Drowsiness_Detection\AI_Drowsiness_Detection
+.\venv\Scripts\Activate.ps1
+python app.py</pre>
+
+  <h2>Common problems</h2>
+  <h3><span class="step">A.</span> <code>python is not recognized</code></h3>
+  <p>Python install karein, installation mein <em>Add Python to PATH</em> select karein, phir terminal reopen karein.</p>
+
+  <h3><span class="step">B.</span> <code>ModuleNotFoundError</code></h3>
+  <p>Check karein ki <code>(venv)</code> active hai. Phir:</p>
+  <pre>python -m pip install --timeout 180 --retries 5 -r requirements.txt</pre>
+
+  <h3><span class="step">C.</span> Webcam nahi chal raha</h3>
+  <ul>
+    <li>Zoom, Teams ya Camera app ko close karein—ek time par ek hi app webcam use kar sakta hai.</li>
+    <li>Windows Settings → Privacy &amp; security → Camera mein desktop-app camera access allow karein.</li>
+    <li>Dashboard reload karein aur monitoring dobara start karein.</li>
+  </ul>
+
+  <h3><span class="step">D.</span> Port 5000 already in use</h3>
+  <p>Purana <code>python app.py</code> terminal band karein ya <code>Ctrl + C</code> press karein; phir command dobara run karein.</p>
+
+  <footer>
+    AI Driver Drowsiness Detection — Academic prototype. Yeh safety-certified driving system nahi hai.
+  </footer>
+</body>
+</html>
