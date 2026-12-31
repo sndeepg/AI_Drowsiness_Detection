@@ -1,0 +1,12 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The app is a Python/Flask server (app.py), which Netlify cannot run. Only the
+# dashboard page, templates/index.html, is published. It is plain HTML with no
+# Jinja tags, so there is no build command and no Node or Python version to set.
+[build]
+  # Building from templates/ also keeps Netlify from finding requirements.txt at
+  # the repository root and trying to install TensorFlow, MediaPipe, etc., whose
+  # pinned versions have no packages for the default Python (3.13).
+  base = "templates"
+  # Relative to base, so this is templates/ itself.
+  publish = "."
